@@ -25,6 +25,10 @@ for label, pattern in patterns.items():
     if count != 1:
         sys.exit(f'build_test_site: expected exactly one "{label}" script tag in index.html, found {count}')
 
+# planner.js is a local script and stays in the page; make sure it is referenced exactly once.
+if html.count('<script src="./planner.js"></script>') != 1:
+    sys.exit('build_test_site: expected exactly one planner.js script tag in index.html')
+
 marker = '<link rel="stylesheet" href="./styles.css">'
 if html.count(marker) != 1:
     sys.exit('build_test_site: stylesheet link not found in index.html')
@@ -36,6 +40,7 @@ OUT.mkdir(parents=True)
 
 (OUT / 'index.html').write_text(html, encoding='utf-8')
 shutil.copy(ROOT / 'styles.css', OUT / 'styles.css')
+shutil.copy(ROOT / 'planner.js', OUT / 'planner.js')
 shutil.copy(ROOT / 'favicon.ico', OUT / 'favicon.ico')
 shutil.copy(ROBOT / 'fixtures' / 'mock-supabase.js', OUT / 'mock-supabase.js')
 shutil.copy(ROBOT / 'fixtures' / 'narrow.html', OUT / 'narrow.html')

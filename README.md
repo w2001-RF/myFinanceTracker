@@ -60,6 +60,12 @@ Free AI tiers (for example Groq, Google Gemini's OpenAI-compatible endpoint, Ope
 - **Model settings (admin only):** kill switch, primary and backup model, temperature, max output tokens, timeout, users per run and pause between users. Changes are validated, enforced by the database and written to the audit log. The provider URL and API key are deliberately **not** editable from the app: they are Edge Function secrets, so user summaries can never be redirected from the page.
 - **Privacy:** metrics are technical only (model name, status, latency, token counts). They never contain prompts, summaries, advice text or user ids, are readable by admins only and are deleted after 180 days.
 
+## Planner (beta)
+Planning features based on Operations Research are being added step by step (see [`plan.md`](plan.md)). Each one is behind a feature flag that is **off by default**, so the app is unchanged until a flag is switched on.
+- Pure planning code lives in [`planner.js`](planner.js) (no DOM, no network: it runs on your own data in the browser). If it fails to load, the app keeps working and the Planner tab stays hidden.
+- Flags are listed in `FEATURE_DEFAULTS` in `index.html`. To try one without changing it for everyone, open the app with `?beta=<flag>` (several: `?beta=flagA,flagB`); this lasts for that page load only and unknown names are ignored.
+- The Planner tab appears only when at least one planner flag is on.
+
 ## Owner (admin) console and privacy
 The app owner can manage **app-wide settings only**: maintenance mode and message, an announcement banner, whether the sign-up button is shown, and the default loan/target for new users. Every change is written to an audit log.
 

@@ -734,6 +734,7 @@ td.actions .btn + .btn {
 
 .badge.income { background: var(--income-bg); color: var(--income); }
 .badge.expense { background: var(--expense-bg); color: var(--expense); }
+.badge.beta { background: var(--primary); color: var(--surface); vertical-align: middle; }
 
 .empty-row td {
     text-align: center;

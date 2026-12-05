@@ -11,6 +11,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
     <script src="./supabase-config.js"></script>
+    <script src="./planner.js"></script>
     <link rel="stylesheet" href="./styles.css">
 </head>
 
@@ -74,6 +75,7 @@
             <button class="tab" role="tab" aria-selected="false" aria-controls="rental" aria-label="Rental Income" onclick="openTab(event, 'rental')"><span class="tab-icon" aria-hidden="true">🏠</span><span class="tab-label">Rental</span></button>
             <button class="tab" role="tab" aria-selected="false" aria-controls="savings" aria-label="Savings" onclick="openTab(event, 'savings')"><span class="tab-icon" aria-hidden="true">💎</span><span class="tab-label">Savings</span></button>
             <button class="tab" role="tab" aria-selected="false" aria-controls="advice" aria-label="Advice" onclick="openTab(event, 'advice')"><span class="tab-icon" aria-hidden="true">💡</span><span class="tab-label">Advice</span></button>
+            <button class="tab" id="plannerTab" role="tab" aria-selected="false" aria-controls="planner" aria-label="Planner (beta)" onclick="openTab(event, 'planner')" hidden><span class="tab-icon" aria-hidden="true">🧭</span><span class="tab-label">Planner</span></button>
             <button class="tab" id="adminTab" role="tab" aria-selected="false" aria-controls="admin" aria-label="Owner console" onclick="openTab(event, 'admin')" hidden><span class="tab-icon" aria-hidden="true">🛡️</span><span class="tab-label">Admin</span></button>
         </nav>
 
@@ -508,6 +510,16 @@
                 </div>
             </div>
 
+            <!-- Planner (beta): only shown when a planner feature flag is on (see plan.md) -->
+            <div id="planner" class="tab-content" role="tabpanel">
+                <div class="section">
+                    <h2>🧭 Planner <span class="badge beta">beta</span></h2>
+                    <p class="hint">Plans are calculated on your device from your own data. Nothing leaves your browser for this part.</p>
+                    <div id="plannerCards"></div>
+                    <p id="plannerEmpty" class="hint">No planner feature is turned on yet.</p>
+                </div>
+            </div>
+
             <!-- Owner console (only rendered for admins; app-wide settings, never user content) -->
             <div id="admin" class="tab-content" role="tabpanel">
                 <div class="section">
@@ -774,6 +786,25 @@
         let aiSettings = { enabled: false, include_labels: false, summary_at: null };
         let aiSettingsAvailable = true;
 
+        // Feature flags for the Planner (beta), all off by default (see plan.md).
+        // Try one in a single page load with ?beta=flagA,flagB. Without planner.js every flag stays off.
+        const FEATURE_DEFAULTS = Object.freeze({
+            plannerProbability: false,
+            plannerGoals: false,
+            plannerCategories: false,
+            plannerCuts: false,
+            plannerSettings: false,
+            plannerCategoryEdit: false,
+            plannerSummary: false,
+            plannerAiCategories: false,
+            plannerMultiPeriod: false,
+            plannerLoan: false
+        });
+        const PLANNER_FEATURES = Object.keys(FEATURE_DEFAULTS);
+        const FEATURES = Object.freeze(window.Planner
+            ? window.Planner.resolveFeatures(FEATURE_DEFAULTS, window.location.search)
+            : { ...FEATURE_DEFAULTS });
+
         // App-wide settings (public, read by everyone; only admins can change them)
         const DEFAULT_APP_SETTINGS = {
             maintenance_mode: false,
@@ -973,6 +1004,8 @@
         // INITIALIZATION
         // ============================================
         document.addEventListener('DOMContentLoaded', async function() {
+            initPlanner();
+
             // Chart.js look & feel follows the page theme
             if (window.Chart && Chart.defaults) {
                 const css = getComputedStyle(document.documentElement);
@@ -1950,9 +1983,29 @@
             } else if (tabName === 'advice') {
                 renderInsights();
                 loadLatestAdvice();
+            } else if (tabName === 'planner') {
+                renderPlanner();
             } else if (tabName === 'admin') {
                 refreshAdminConsole();
             }
+        }
+
+        // ============================================
+        // PLANNER (beta): pure logic lives in planner.js
+        // ============================================
+        function plannerVisible() {
+            return Boolean(window.Planner) && window.Planner.anyEnabled(FEATURES, PLANNER_FEATURES);
+        }
+
+        function initPlanner() {
+            document.getElementById('plannerTab').hidden = !plannerVisible();
+        }
+
+        // Each planner feature adds its card here in its own iteration; for now there are none.
+        function renderPlanner() {
+            if (!plannerVisible()) return;
+            const cards = document.getElementById('plannerCards');
+            document.getElementById('plannerEmpty').hidden = cards.children.length > 0;
         }
 
         // ============================================

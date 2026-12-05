@@ -4,7 +4,18 @@ import { dirname, join } from 'node:path';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { vi } from 'vitest';
 
-const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'index.html'), 'utf8');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+export const plannerSource = readFileSync(join(ROOT, 'planner.js'), 'utf8');
+
+const PLANNER_TAG = '<script src="./planner.js"></script>';
+if (html.split(PLANNER_TAG).length !== 2) throw new Error('index.html must load planner.js exactly once');
+if (plannerSource.includes('</script')) throw new Error('planner.js must not contain "</script"');
+
+/** jsdom does not fetch local scripts: inline planner.js (or drop it, to simulate a failed load). */
+function pageHtml(withPlanner) {
+  return html.replace(PLANNER_TAG, withPlanner ? () => `<script>${plannerSource}</script>` : '');
+}
 
 export const USER = { id: 'user-1', email: 'me@example.com' };
 
@@ -63,13 +74,13 @@ export function createMockSupabase({ tables = {}, overrides = {}, delay = 0, ses
 }
 
 /** Loads index.html in jsdom with the CDN libraries and config replaced by mocks. */
-export async function loadApp({ supabase = createMockSupabase(), config = { url: 'http://mock', anonKey: 'mock' }, confirmResult = true, lastActive = null } = {}) {
+export async function loadApp({ supabase = createMockSupabase(), config = { url: 'http://mock', anonKey: 'mock' }, confirmResult = true, lastActive = null, search = '', planner = true } = {}) {
   const virtualConsole = new VirtualConsole(); // swallow expected errors (e.g. missing config)
-  const dom = new JSDOM(html, {
+  const dom = new JSDOM(pageHtml(planner), {
     runScripts: 'dangerously', // external <script src> are not fetched: libraries are mocked below
     pretendToBeVisual: true,
     virtualConsole,
-    url: 'http://localhost/',
+    url: 'http://localhost/' + search,
     beforeParse(window) {
       if (config) window.SUPABASE_CONFIG = config;
       window.supabase = { createClient: () => supabase.client };
